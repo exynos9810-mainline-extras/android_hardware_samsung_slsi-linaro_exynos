@@ -3,11 +3,16 @@ cc_library_shared {
     name: "libGrallocWrapper",
     vendor: true,
 
-    srcs: select(soong_config_variable("arm_gralloc", "gralloc_version"), {
-        "one": ["gralloc1/GrallocWrapper.cpp"],
-        "three": ["gralloc3/GrallocWrapper.cpp"],
-        "four": ["gralloc4/GrallocWrapper.cpp"],
-        default: [],
+    // Devices with a legacy gralloc HAL (libui:legacy_gralloc) have the
+    // passthrough HIDL mapper that these wrappers need. Everywhere else
+    // (minigbm on star2lte) go through libui, which reaches whatever gralloc
+    // the device has.
+    srcs: select((soong_config_variable("libui", "legacy_gralloc"),
+                  soong_config_variable("arm_gralloc", "gralloc_version")), {
+        ("true", "one"): ["gralloc1/GrallocWrapper.cpp"],
+        ("true", "three"): ["gralloc3/GrallocWrapper.cpp"],
+        ("true", "four"): ["gralloc4/GrallocWrapper.cpp"],
+        (default, any): ["libui/GrallocWrapper.cpp"],
     }),
 
     cflags: select(soong_config_variable("arm_gralloc", "gralloc_version"), {
@@ -41,6 +46,7 @@ cc_library_shared {
         "libhardware",
         "libhidlbase",
         "libgralloctypes",
+        "libui",
         "android.hardware.graphics.common@1.2",
         "android.hardware.graphics.mapper@4.0",
     ],
