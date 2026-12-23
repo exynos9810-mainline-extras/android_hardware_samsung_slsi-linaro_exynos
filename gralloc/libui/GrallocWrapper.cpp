@@ -73,6 +73,9 @@ Error toError(status_t status)
  */
 constexpr int kSamsungMagic = 0x3141592;
 constexpr size_t kSamsungMagicOffset = 0x20;
+constexpr size_t kSamsungFlagsOffset = 0x24;
+/* minigbm gives its handles this layout too and marks them: they are lockable through libui */
+constexpr uint32_t kSamsungFlagPlatform = 1u << 31;
 constexpr size_t kSamsungSizeOffset = 0x88;
 constexpr size_t kSamsungMinBytes = kSamsungSizeOffset + sizeof(int);
 
@@ -94,7 +97,8 @@ bool isSamsungHandle(buffer_handle_t handle)
         return false;
     }
     const char* raw = reinterpret_cast<const char*>(handle);
-    return *reinterpret_cast<const int*>(raw + kSamsungMagicOffset) == kSamsungMagic;
+    return *reinterpret_cast<const int*>(raw + kSamsungMagicOffset) == kSamsungMagic &&
+            !(*reinterpret_cast<const uint32_t*>(raw + kSamsungFlagsOffset) & kSamsungFlagPlatform);
 }
 
 void syncBuffer(int fd, uint64_t flags)
